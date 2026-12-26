@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { withAuth } from "@/lib/withAuth";
+import { isOwnAttachment } from "@/lib/attachments";
 import * as poaRepo from "@/lib/repositories/poaRepository";
 
 const UPLOADS_DIR = path.join(process.cwd(), "data", "uploads");
@@ -29,7 +30,7 @@ export const GET = withAuth(async (_request, auth, { params }: RouteParams) => {
   }
 
   const poa = poaRepo.findById(poaId, auth.userId);
-  if (!poa || !poa.attachmentPath) {
+  if (!poa || !poa.attachmentPath || !isOwnAttachment(poa.attachmentPath, auth.userId)) {
     return NextResponse.json({ error: "لا يوجد ملف مرفق" }, { status: 404 });
   }
 
@@ -42,6 +43,7 @@ export const GET = withAuth(async (_request, auth, { params }: RouteParams) => {
     return new NextResponse(new Uint8Array(fileBuffer), {
       headers: {
         "Content-Type": mimeType,
+        "X-Content-Type-Options": "nosniff",
         "Content-Disposition": `inline; filename="${encodeURIComponent(
           poa.attachmentOriginalName ?? "attachment"
         )}"`,

@@ -10,15 +10,6 @@ const MAX_ATTEMPTS = 5;
 const WINDOW_SECONDS = 15 * 60;
 
 export async function POST(request: NextRequest) {
-  const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`forgot-password:${ip}`, MAX_ATTEMPTS, WINDOW_SECONDS);
-  if (!rateLimit.allowed) {
-    return NextResponse.json(
-      { error: "محاولات كثيرة جداً، حاول مرة أخرى بعد قليل" },
-      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -31,6 +22,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة" },
       { status: 400 }
+    );
+  }
+
+  const ip = getClientIp(request);
+  const rateLimit = checkRateLimit(`forgot-password:${ip}:${parsed.data.email.trim().toLowerCase()}`, MAX_ATTEMPTS, WINDOW_SECONDS);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "محاولات كثيرة جداً، حاول مرة أخرى بعد قليل" },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
     );
   }
 

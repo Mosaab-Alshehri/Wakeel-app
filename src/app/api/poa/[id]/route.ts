@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/withAuth";
 import * as poaRepo from "@/lib/repositories/poaRepository";
+import { isOwnAttachment } from "@/lib/attachments";
 import * as activityRepo from "@/lib/repositories/activityRepository";
 import { updatePoaSchema } from "@/lib/validation/schemas";
 
@@ -46,6 +47,10 @@ export const PATCH = withAuth(async (request, auth, { params }: RouteParams) => 
   }
 
   const data = parsed.data;
+
+  if (data.attachmentPath && !isOwnAttachment(data.attachmentPath, auth.userId)) {
+    return NextResponse.json({ error: "المرفق غير صالح" }, { status: 400 });
+  }
 
   // نجلب الوكالة الحالية أولاً عشان نتحقق من التواريخ على القيم
   // الفعلية بعد الدمج، لا على بيانات الطلب فقط — لأن طلب PATCH قد

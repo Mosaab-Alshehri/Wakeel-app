@@ -49,6 +49,7 @@ export const AUTH_COOKIE_NAME = "wakeel_token";
 export interface TokenPayload {
   userId: number;
   email: string;
+  tokenVersion?: number;
 }
 
 export async function hashPassword(password: string): Promise<string> {

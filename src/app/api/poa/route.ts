@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/withAuth";
 import * as poaRepo from "@/lib/repositories/poaRepository";
+import { isOwnAttachment } from "@/lib/attachments";
 import * as activityRepo from "@/lib/repositories/activityRepository";
 import { createPoaSchema } from "@/lib/validation/schemas";
 import { enforceEmailVerified, enforcePoaQuota } from "@/lib/guards";
@@ -43,6 +44,10 @@ export const POST = withAuth(async (request, auth) => {
   }
 
   const data = parsed.data;
+
+  if (data.attachmentPath && !isOwnAttachment(data.attachmentPath, auth.userId)) {
+    return NextResponse.json({ error: "المرفق غير صالح" }, { status: 400 });
+  }
 
   if (poaRepo.existsByNumber(auth.userId, data.poaNumber)) {
     return NextResponse.json(

@@ -114,6 +114,12 @@ export function initSchema(database: DatabaseSync = db) {
     CREATE INDEX IF NOT EXISTS idx_verification_token ON verification_tokens(token);
     CREATE INDEX IF NOT EXISTS idx_verification_user ON verification_tokens(user_id, purpose);
   `);
+
+  // ترقية القواعد الموجودة: رقم إصدار الجلسات
+  const columns = database.prepare("PRAGMA table_info(users)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "token_version")) {
+    database.exec("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0");
+  }
 }
 
 initSchema();

@@ -56,6 +56,13 @@ export function markEmailVerified(userId: number): void {
 }
 
 export function updatePassword(userId: number, passwordHash: string): void {
-  const stmt = db.prepare(`UPDATE users SET password_hash = ? WHERE id = ?`);
+  const stmt = db.prepare(`UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?`);
   stmt.run(passwordHash, userId);
+}
+
+export function getTokenVersion(userId: number): number | null {
+  const row = db.prepare(`SELECT token_version FROM users WHERE id = ?`).get(userId) as unknown as
+    | { token_version: number }
+    | undefined;
+  return row ? row.token_version : null;
 }

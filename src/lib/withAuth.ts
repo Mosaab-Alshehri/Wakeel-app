@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "./getAuthUser";
-import type { TokenPayload } from "./auth";
+import { AUTH_COOKIE_NAME, type TokenPayload } from "./auth";
 
 /**
  * يغلف أي API route handler بفحص مصادقة إجباري.
@@ -35,7 +35,10 @@ export function withAuth<Context = unknown>(
   return async (request: NextRequest, context?: Context) => {
     const auth = getAuthUser(request);
     if (!auth) {
-      return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+      const response = NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+      // نحذف الكوكي غير الصالح حتى لا يعلق المستخدم بين /login و /dashboard
+      response.cookies.delete(AUTH_COOKIE_NAME);
+      return response;
     }
     return handler(request, auth, context as Context);
   };

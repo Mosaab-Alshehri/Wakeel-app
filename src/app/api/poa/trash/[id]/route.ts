@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { withAuth } from "@/lib/withAuth";
+import { isOwnAttachment } from "@/lib/attachments";
 import * as poaRepo from "@/lib/repositories/poaRepository";
 import * as activityRepo from "@/lib/repositories/activityRepository";
 
@@ -31,7 +32,7 @@ export const DELETE = withAuth(async (_request, auth, { params }: RouteParams) =
   // حذف الملف المرفق فعلياً من القرص إن وجد. لا نوقف الطلب لو فشل
   // الحذف الفعلي (مثلاً الملف غير موجود أصلاً) — السجل في قاعدة
   // البيانات حُذف بنجاح، وهذا هو الجزء الأهم بالنسبة للمستخدم
-  if (existing.attachmentPath) {
+  if (existing.attachmentPath && isOwnAttachment(existing.attachmentPath, auth.userId)) {
     try {
       await unlink(path.join(UPLOADS_DIR, existing.attachmentPath));
     } catch {

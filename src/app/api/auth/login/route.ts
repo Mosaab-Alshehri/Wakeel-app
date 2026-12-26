@@ -10,15 +10,6 @@ const MAX_ATTEMPTS = 10;
 const WINDOW_SECONDS = 5 * 60;
 
 export async function POST(request: NextRequest) {
-  const ip = getClientIp(request);
-  const rateLimit = checkRateLimit(`login:${ip}`, MAX_ATTEMPTS, WINDOW_SECONDS);
-  if (!rateLimit.allowed) {
-    return NextResponse.json(
-      { error: "محاولات كثيرة جداً، حاول مرة أخرى بعد قليل" },
-      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -31,6 +22,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة" },
       { status: 400 }
+    );
+  }
+
+  const ip = getClientIp(request);
+  const rateLimit = checkRateLimit(`login:${ip}:${parsed.data.email.trim().toLowerCase()}`, MAX_ATTEMPTS, WINDOW_SECONDS);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "محاولات كثيرة جداً، حاول مرة أخرى بعد قليل" },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
     );
   }
 
@@ -52,7 +52,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const token = signToken({ userId: user.id, email: user.email });
+  const token = signToken({
+    userId: user.id,
+    email: user.email,
+    tokenVersion: userRepo.getTokenVersion(user.id) ?? 0,
+  });
 
   const response = NextResponse.json({
     user: { id: user.id, name: user.name, email: user.email },

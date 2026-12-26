@@ -13,6 +13,12 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
   "image/png": "png",
 };
 
+const SIGNATURES: Record<string, Buffer> = {
+  pdf: Buffer.from("%PDF-"),
+  jpg: Buffer.from([0xff, 0xd8, 0xff]),
+  png: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+};
+
 const UPLOADS_DIR = path.join(process.cwd(), "data", "uploads");
 
 export const POST = withAuth(async (request, auth) => {
@@ -41,6 +47,13 @@ export const POST = withAuth(async (request, auth) => {
     );
   }
 
+  // النوع القادم من المتصفح قابل للتزوير، فنتحقق من أول بايتات الملف
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const signature = SIGNATURES[extension];
+  if (!buffer.subarray(0, signature.length).equals(signature)) {
+    return NextResponse.json({ error: "محتوى الملف لا يطابق نوعه" }, { status: 400 });
+  }
+
   await mkdir(UPLOADS_DIR, { recursive: true });
 
   // اسم ملف عشوائي تماماً (لا نعتمد على اسم الملف الأصلي) لمنع أي
@@ -48,7 +61,6 @@ export const POST = withAuth(async (request, auth) => {
   const randomName = `${auth.userId}-${crypto.randomBytes(16).toString("hex")}.${extension}`;
   const filePath = path.join(UPLOADS_DIR, randomName);
 
-  const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(filePath, buffer);
 
   return NextResponse.json({
